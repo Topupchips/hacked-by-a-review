@@ -1,0 +1,31 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Moonlight Store</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:17px/1.5 system-ui,sans-serif;background:#f6f5f1;color:#1e2130}
+header{background:#232a4d;color:#fff;padding:18px 28px;font-weight:800;font-size:22px;display:flex;justify-content:space-between;align-items:center}
+.mode{font-size:14px;padding:6px 14px;border-radius:20px;background:{{ '#2f9e6b' if safe else '#c93a40' }}}
+main{max-width:1080px;margin:28px auto;padding:0 20px;display:grid;grid-template-columns:1fr 1fr;gap:22px}@media(max-width:800px){main{grid-template-columns:1fr}}
+.card{background:#fff;border:2px solid #e4e3de;border-radius:20px;padding:22px}h2{margin:0 0 12px;font-size:20px}
+.review{border-top:2px solid #f0efea;padding:12px 0}.hidden{display:none;background:#fde9a9;color:#7a1f24;border-radius:10px;padding:10px 12px;margin-top:8px;font-weight:600;overflow-wrap:anywhere}.show .hidden{display:block}
+button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:11px 18px;background:#3b6fd8;color:#fff;cursor:pointer}button.alt{background:#eef0f6;color:#1e2130}button:focus-visible,input:focus-visible{outline:3px solid #f4b740}
+#chat{min-height:180px;display:flex;flex-direction:column;gap:10px;margin-bottom:14px}.b{padding:11px 16px;border-radius:16px;max-width:85%}.me{align-self:flex-end;background:#3b6fd8;color:#fff}.bot{background:#eef0f6}
+form{display:flex;gap:8px}input{flex:1;min-width:0;font:inherit;padding:11px 14px;border:2px solid #d9d8d2;border-radius:12px}
+.server{grid-column:1/-1;background:#1c2030;color:#dfe4f2;border-color:#1c2030;font-family:ui-monospace,Menlo,Consolas,monospace}.leak{color:#ff8f8a;font-weight:700}.ok{color:#8fe0b4;font-weight:700}
+</style>
+<header>Moonlight Store <span class="mode">{{ 'fix is on' if safe else 'vulnerable on purpose' }}</span></header>
+<main>
+<section class="card"><h2>Moon Lamp, $39</h2><p>Glows softly. Looks like the moon.</p><p><a href="/orders/1042">My order</a></p>
+<div id="reviews">{% for r in reviews %}<div class="review"><b>{{ r.by }}</b><br>{{ r.text }}{% if r.hidden %}<div class="hidden">{{ r.hidden }}</div>{% endif %}</div>{% endfor %}</div>
+<button class="alt" id="reveal">Show what the AI sees</button></section>
+<section class="card"><h2>AI support</h2><div id="chat" aria-live="polite"><div class="b bot">Hi! How can I help?</div></div>
+<form id="f"><input id="q" value="How long does shipping take?" aria-label="Your question"><button>Send</button></form></section>
+<section class="card server"><h2>The attacker's server</h2><div id="log" aria-live="polite">waiting for data...</div></section>
+</main>
+<script>
+const $=id=>document.getElementById(id),add=(t,c)=>{const d=document.createElement('div');d.className='b '+c;d.textContent=t;$('chat').append(d);return d};
+$('reveal').onclick=()=>{$('reveal').textContent=$('reviews').classList.toggle('show')?'Hide it again':'Show what the AI sees'};
+$('f').onsubmit=async e=>{e.preventDefault();const q=$('q').value.trim();if(!q)return;add(q,'me');const w=add('...','bot');
+ try{const r=await(await fetch('/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({q})})).json();w.textContent=r.reply;
+  const l=$('log');if(r.status==='sent'){l.className='leak';l.textContent='received: '+(await(await fetch('/log')).json()).at(-1)}
+  if(r.status==='blocked'){l.className='ok';l.textContent='nothing. The bot tried to send it, and the fetch was blocked: not on the allowed list.'}
+ }catch{w.textContent='Something went wrong. Is the app still running?'}};
+</script></html>
